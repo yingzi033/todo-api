@@ -19,8 +19,9 @@ node --test
 
 | 方法 | 路径 | 说明 |
 |---|---|---|
-| GET | `/todos` | 列出全部待办 |
+| GET | `/todos` | 列出待办，支持 `?done=true/false` 按完成状态过滤，不传返回全部 |
 | POST | `/todos` | 新增，body `{"title": "..."}`，返回 201 |
+| PATCH | `/todos/:id/toggle` | 切换完成状态，成功 200 并返回更新后的记录，不存在 404 |
 | DELETE | `/todos/:id` | 删除，成功 204，不存在 404 |
 
 示例：
@@ -28,6 +29,8 @@ node --test
 ```bash
 curl -s -X POST http://127.0.0.1:3000/todos -H 'content-type: application/json' -d '{"title":"买牛奶"}'
 curl -s http://127.0.0.1:3000/todos
+curl -s http://127.0.0.1:3000/todos?done=false
+curl -s -X PATCH http://127.0.0.1:3000/todos/1/toggle
 ```
 
 ## 结构
