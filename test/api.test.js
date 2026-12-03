@@ -34,13 +34,51 @@ test('未知路径返回 404', () => {
   assert.equal(handle('GET', '/nope').status, 404);
 });
 
-// 这条断言的是当前实现的行为：GET /todos 还不会解析 ?done= 查询参数。
-test('GET /todos?done=true 当前忽略过滤参数，返回全部', () => {
+test('GET /todos?done=true 只返回已完成的', () => {
   const a = store.add('a');
   store.add('b');
   store.toggle(a.id);
 
   const res = handle('GET', '/todos?done=true');
   assert.equal(res.status, 200);
+  assert.deepEqual(res.body.items.map((t) => t.title), ['a']);
+});
+
+test('GET /todos?done=false 只返回未完成的', () => {
+  const a = store.add('a');
+  store.add('b');
+  store.toggle(a.id);
+
+  const res = handle('GET', '/todos?done=false');
+  assert.equal(res.status, 200);
+  assert.deepEqual(res.body.items.map((t) => t.title), ['b']);
+});
+
+test('GET /todos 不传 done 返回全部', () => {
+  const a = store.add('a');
+  store.add('b');
+  store.toggle(a.id);
+
+  const res = handle('GET', '/todos');
+  assert.equal(res.status, 200);
   assert.equal(res.body.items.length, 2);
+});
+
+test('PATCH /todos/:id/toggle 切换完成状态并返回更新后的记录', () => {
+  const todo = store.add('a');
+
+  const first = handle('PATCH', `/todos/${todo.id}/toggle`);
+  assert.equal(first.status, 200);
+  assert.equal(first.body.id, todo.id);
+  assert.equal(first.body.done, true);
+
+  const second = handle('PATCH', `/todos/${todo.id}/toggle`);
+  assert.equal(second.status, 200);
+  assert.equal(second.body.done, false);
+});
+
+test('PATCH /todos/:id/toggle id 不存在返回 404', () => {
+  const res = handle('PATCH', '/todos/9999/toggle');
+  assert.equal(res.status, 404);
+  assert.equal(res.body.error, 'not_found');
 });

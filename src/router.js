@@ -13,6 +13,18 @@ const badRequest = (error, message) => ({ status: 400, body: { error, message } 
 const notFound = () => ({ status: 404, body: { error: 'not_found' } });
 
 /**
+ * 把 ?done= 查询参数解析成布尔值；只接受 true/false，缺省或非法值返回 undefined（不过滤）。
+ *
+ * @param {string|null} raw
+ * @returns {boolean|undefined}
+ */
+function parseDone(raw) {
+  if (raw === 'true') return true;
+  if (raw === 'false') return false;
+  return undefined;
+}
+
+/**
  * @param {string} method HTTP 方法
  * @param {string} url    请求路径，可带查询串
  * @param {object|null} body 已解析的 JSON 请求体
@@ -23,7 +35,8 @@ export function handle(method, url, body) {
 
   if (pathname === '/todos') {
     if (method === 'GET') {
-      return ok({ items: store.list() });
+      const done = parseDone(searchParams.get('done'));
+      return ok({ items: store.list(done === undefined ? {} : { done }) });
     }
 
     if (method === 'POST') {
@@ -32,6 +45,15 @@ export function handle(method, url, body) {
         return badRequest('invalid_title', 'title 不能为空');
       }
       return created(store.add(title));
+    }
+  }
+
+  const toggleMatch = pathname.match(/^\/todos\/(\d+)\/toggle$/);
+  if (toggleMatch) {
+    const id = Number(toggleMatch[1]);
+    if (method === 'PATCH') {
+      const todo = store.toggle(id);
+      return todo ? ok(todo) : notFound();
     }
   }
 
